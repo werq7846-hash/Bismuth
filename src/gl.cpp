@@ -1,6 +1,10 @@
 #define GLAD_API_CALL
 #include "gl.hpp"
 
+#if defined(__ANDROID__)
+#include <EGL/egl.h>
+#endif
+
 struct CastableFuncPtr {
     void* ptr;
 
@@ -13,7 +17,14 @@ struct CastableFuncPtr {
 static bool loaded = false;
 
 inline void* glGetProcAddressRaw(const char* name) {
+#if defined(_WIN32)
     return (void*)wglGetProcAddress(name);
+#elif defined(__ANDROID__)
+    return (void*)eglGetProcAddress(name);
+#else
+    (void)name;
+    return nullptr;
+#endif
 }
 
 inline CastableFuncPtr glGetProcAddress(const char* name) {
