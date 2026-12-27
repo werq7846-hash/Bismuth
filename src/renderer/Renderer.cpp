@@ -48,8 +48,7 @@ public:
 bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
     if (currentRenderer)
         return false;
-    currentRenderer = this;
-    
+
 #if defined(__ANDROID__)
     constexpr u32 requiredGLMajor = 3;
     constexpr u32 requiredGLMinor = 1;
@@ -276,6 +275,10 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
     }
 
     setID("iliashdz.bismuth/renderer");
+
+    // Publish the renderer only after every initialization step succeeded.
+    // This keeps failed capability checks from leaving a stale global pointer.
+    currentRenderer = this;
 
     log::info("Renderer initialized");
     return true;
