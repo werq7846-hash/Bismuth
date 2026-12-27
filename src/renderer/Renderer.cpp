@@ -60,12 +60,6 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
 #endif
 
     if (!isOpenGLAtLeastVersion(requiredGLMajor, requiredGLMinor)) {
-        Notification::create(
-            fmt::format("Bismuth requires {} or newer. Current context: {}",
-                requiredGLName, (const char*)glGetString(GL_VERSION)),
-            NotificationIcon::Error,
-            5.0f
-        )->show();
         log::error("Required graphics API is unavailable. Required: {}, current: {}",
             requiredGLName, (const char*)glGetString(GL_VERSION));
         return false;
@@ -313,7 +307,9 @@ void Renderer::generateBatchNodes() {
 }
 
 void Renderer::terminate() {
-    currentRenderer = nullptr;
+    // A failed temporary renderer must not clear another active instance.
+    if (currentRenderer == this)
+        currentRenderer = nullptr;
     log::info("Renderer terminated");
 }
 
@@ -687,13 +683,21 @@ Ref<Renderer> Renderer::create(PlayLayer* layer, CCArray* objects) {
         return ren;
     }
 
-    if (Mod::get()->getSettingValue<bool>("enabled")) {
+    static bool failureNotificationShown = false;
+    if (Mod::get()->getSettingValue<bool>("enabled") && !failureNotificationShown) {
+#if defined(__ANDROID__)
+        auto notif = Notification::create(
+            "Bismuth needs OpenGL ES 3.1 on Android. Proceeding with Vanilla.",
+            NotificationIcon::Error,
+            5.0f
+        );
+#else
         auto notif = Notification::create(
             "Failed to initialize Bismuth. Proceeding with Vanilla.",
             NotificationIcon::Error,
             5.0f
         );
-
+#endif
         notif->retain();
 
         CCDirector::get()->getActionManager()->addAction(
@@ -706,6 +710,7 @@ Ref<Renderer> Renderer::create(PlayLayer* layer, CCArray* objects) {
             notif,
             false
         );
+        failureNotificationShown = true;
     }
     
     log::error("Failed to initialize renderer");
