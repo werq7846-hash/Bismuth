@@ -18,6 +18,8 @@ Last updated: 2026-12-28
 - Added GLES 3.1 shader version selection, buffer readback, and single-command indirect draw fallback.
 - Added runtime capability checks so the custom renderer declines to initialize when required GLES 3.1 features are absent.
 - Prevented failed renderer instances from clearing an already active renderer.
+- Added explicit standard-library headers for `std::filesystem`, `std::optional`, and resource-file I/O.
+- Skip renderer capability probing entirely when the Bismuth enabled setting is off.
 - Pinned the workflow's direct checkout and Geode build action references.
 - Disabled artifact combining/upload in the workflow. AI-modified binaries must not be distributed under this project's license.
 
@@ -40,12 +42,12 @@ If the running game context is ES 2.0, the current Android renderer cannot activ
 - Static source review has been performed.
 - No successful Android64 or Windows build is claimed.
 - No actual Geometry Dash device runtime test is claimed.
-- No GitHub Actions run result is currently available for the branch.
+- No GitHub Actions run result is currently available for the branch; the repository API currently returns no runs for `android64-port`.
 - No `.geode` binary is published or uploaded by this workflow.
 
 ## Next validation steps
 
-1. Enable GitHub Actions for this fork if it is disabled, then run the `Build Geode Mod` workflow on `android64-port`.
+1. In the repository's Actions tab, enable Actions if needed and manually run `Build Geode Mod` on `android64-port` (the workflow already declares `workflow_dispatch`).
 2. Record `glGetString(GL_VERSION)`, vendor, and renderer from Geometry Dash 2.2081 on the target Android64 device.
 3. Confirm that a failed capability check leaves the vanilla rendering path intact.
 4. Only after context compatibility is demonstrated, continue with in-game rendering validation or implement the GLES 2 fallback backend.
