@@ -271,12 +271,21 @@ void ObjectBatch::draw(const LayerKey& layer) {
     else
         ccGLBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
-    glMultiDrawArraysIndirect(
-        GL_TRIANGLES,
-        (void*)(range.offset * sizeof(DrawCommand)),
-        range.count,
-        sizeof(DrawCommand)
-    );
+    if (glMultiDrawArraysIndirect) {
+        glMultiDrawArraysIndirect(
+            GL_TRIANGLES,
+            (void*)(range.offset * sizeof(DrawCommand)),
+            range.count,
+            sizeof(DrawCommand)
+        );
+    } else {
+        // GLES 3.1 core has single-command indirect draw. Use it when the
+        // optional multi-draw-indirect extension is unavailable.
+        for (u32 i = 0; i < range.count; ++i) {
+            const usize commandOffset = (range.offset + i) * sizeof(DrawCommand);
+            glDrawArraysIndirect(GL_TRIANGLES, (const void*)commandOffset);
+        }
+    }
 
     glMemoryBarrier(GL_ALL_BARRIER_BITS);
 }
