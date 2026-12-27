@@ -49,6 +49,9 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
     if (currentRenderer)
         return false;
 
+    if (!Mod::get()->getSettingValue<bool>("enabled"))
+        return false;
+
     const auto* apiVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
     const auto* gpuVendor = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
     const auto* gpuRenderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
@@ -92,9 +95,6 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
     this->layer = layer;
     
     auto size = CCDirector::get()->getWinSize();
-
-    if (!Mod::get()->getSettingValue<bool>("enabled"))
-        return false;
 
     debugToolsEnabled = Mod::get()->getSettingValue<bool>("debug_tools");
     disableObjectPulse = Mod::get()->getSettingValue<bool>("disable_object_pulse");
