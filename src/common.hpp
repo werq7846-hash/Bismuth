@@ -5,6 +5,10 @@
 #include "ccTypes.h"
 #include "glm/fwd.hpp"
 #include <cstring>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <utility>
 #include <glm/glm.hpp>
 #include <Geode/Geode.hpp>
 #include <chrono>
