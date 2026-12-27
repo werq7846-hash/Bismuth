@@ -22,6 +22,8 @@ Last updated: 2026-12-28
 - Pinned GLM, glslang, and OpenCL-Headers to immutable source commits in CMake.
 - Added GLES 3.1 shader selection, buffer readback, and a single-command indirect-draw fallback.
 - Added runtime capability checks so the custom renderer declines initialization when required GLES 3.1 features are absent.
+- Validate the actual SSBO limits used by the renderer: 16 binding points, 14 compute-stage blocks, 5 vertex-stage blocks, and 14 combined blocks.
+- Place the compute-to-draw memory barrier immediately after dispatch, before indirect commands and shader-storage output are consumed.
 - Kept the renderer registered during initialization because game hooks can query `Renderer::get()` while setup is in progress. Failed initialization is cleaned up by the renderer destructor.
 - Added graphics API, vendor, and renderer diagnostics.
 
