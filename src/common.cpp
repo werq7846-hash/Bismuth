@@ -20,24 +20,30 @@ std::string byteSizeToString(usize size) {
 }
 
 bool isOpenGLAtLeastVersion(u32 major, u32 minor) {
-    std::string version = (const char*)glGetString(GL_VERSION);
-    if (version.starts_with("OpenGL ES"))
+    const auto* versionText = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+    if (!versionText)
         return false;
 
-    auto rawVersion = version.substr(0, version.find_first_of(' '));
+    std::string version(versionText);
+    if (version.starts_with("OpenGL ES")) {
+        const auto prefixEnd = version.find_first_of("0123456789");
+        if (prefixEnd == std::string::npos)
+            return false;
+        version.erase(0, prefixEnd);
+    }
 
-    usize periodCount = 0;
-    for (auto ch : rawVersion)
-        if (ch == '.') periodCount++;
+    const auto end = version.find_first_not_of("0123456789.");
+    if (end != std::string::npos)
+        version.resize(end);
 
-    if (periodCount < 2)
-        rawVersion += ".0";
+    if (version.find('.') == std::string::npos)
+        version += ".0";
 
-    auto ver = VersionInfo::parse(rawVersion);
-    if (!ver)
+    auto parsed = VersionInfo::parse(version);
+    if (!parsed)
         return false;
 
-    return VersionInfo(major, minor, 0) <= ver.unwrap();
+    return VersionInfo(major, minor, 0) <= parsed.unwrap();
 }
 
 using ProcGlObjectLabel = void(*)(GLenum, GLuint, GLsizei, const char*);
@@ -94,7 +100,7 @@ class $modify(CommonCCDirector, CCDirector) {
     }
 };
 
-std::optional<std::string> readResourceFile(const asp::fs::Path& path) {
+std::optional<std::string> readResourceFile(const fs::path& path) {
     std::ifstream t((Mod::get()->getResourcesDir() / path).string());
     if (!t.is_open())
         return std::nullopt;
