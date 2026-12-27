@@ -42,9 +42,9 @@ ConvexList* SpriteMeshDictionary::getSpriteMeshForSprite(cocos2d::CCSprite* spri
 
 static std::optional<ConvexList> parseConvexList(const matjson::Value& array);
 
-static asp::fs::Path lastLoadedFilePath = "";
+static fs::path lastLoadedFilePath = "";
 
-void SpriteMeshDictionary::loadFromFile(const asp::fs::Path& path) {
+void SpriteMeshDictionary::loadFromFile(const fs::path& path) {
     if (lastLoadedFilePath == path)
         return;
     lastLoadedFilePath = path;
