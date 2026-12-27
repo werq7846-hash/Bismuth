@@ -1,8 +1,7 @@
 #include "OverdrawView.hpp"
 #include "Geode/cocos/CCDirector.h"
 #include "Geode/cocos/base_nodes/CCNode.h"
-#include "Geode/cocos/platform/win32/CCEGLView.h"
-#include "Geode/cocos/platform/win32/CCGL.h"
+#include "Geode/cocos/platform/CCGL.h"
 #include "Geode/modify/Modify.hpp"
 #include "HotKey.hpp"
 #include "Renderer.hpp"
@@ -73,7 +72,7 @@ void OverdrawView::draw() {
     glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
     // glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
-    auto currentSize = CCDirector::get()->getOpenGLView()->getWindowedSize();
+    auto currentSize = CCDirector::get()->getWinSizeInPixels();
     stencilBuffer.resize((usize)currentSize.width * (usize)currentSize.height);
 
     storeVAO();
