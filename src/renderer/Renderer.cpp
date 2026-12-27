@@ -52,6 +52,10 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
     if (!Mod::get()->getSettingValue<bool>("enabled"))
         return false;
 
+    // Hooks may query Renderer::get() during initialization. Publish this
+    // instance now; if init fails, Renderer::~Renderer -> terminate clears it.
+    currentRenderer = this;
+
     const auto* apiVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
     const auto* gpuVendor = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
     const auto* gpuRenderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
@@ -277,10 +281,6 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
     }
 
     setID("iliashdz.bismuth/renderer");
-
-    // Publish the renderer only after every initialization step succeeded.
-    // This keeps failed capability checks from leaving a stale global pointer.
-    currentRenderer = this;
 
     log::info("Renderer initialized");
     return true;
