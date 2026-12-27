@@ -43,6 +43,7 @@ If the running game context is ES 2.0, the current Android renderer cannot activ
 - Source changes are committed to `android64-port`.
 - Static source review has been performed.
 - The workflow YAML was parsed locally.
+- The current workflow covers Android64 only; it does not currently run a Windows regression job.
 - The CLI archive digest matches the SHA-256 digest published in the Geode CLI release metadata.
 - No successful Android64 build is claimed.
 - The GitHub Actions API currently reports no workflow runs for this branch.
