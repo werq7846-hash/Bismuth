@@ -105,11 +105,50 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
 
     log::info("OpenGL Version: {}", (const char*)glGetString(GL_VERSION));
 
-    i64 value = 0;
-    glGetInteger64v(GL_MAX_SHADER_STORAGE_BLOCK_SIZE, &value);
-    log::info("GL_MAX_SHADER_STORAGE_BLOCK_SIZE: {}", byteSizeToString(value));
-    glGetInteger64v(GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS, &value);
-    log::info("GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS: {}", value);
+    GLint maxStorageBindings = 0;
+    GLint maxComputeStorageBlocks = 0;
+    GLint maxVertexStorageBlocks = 0;
+    GLint maxCombinedStorageBlocks = 0;
+    GLint64 maxStorageBlockSize = 0;
+
+    glGetInteger64v(GL_MAX_SHADER_STORAGE_BLOCK_SIZE, &maxStorageBlockSize);
+    glGetIntegerv(GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS, &maxStorageBindings);
+    glGetIntegerv(GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS, &maxComputeStorageBlocks);
+    glGetIntegerv(GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &maxVertexStorageBlocks);
+    glGetIntegerv(GL_MAX_COMBINED_SHADER_STORAGE_BLOCKS, &maxCombinedStorageBlocks);
+
+    log::info("GL_MAX_SHADER_STORAGE_BLOCK_SIZE: {}", byteSizeToString(maxStorageBlockSize));
+    log::info("GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS: {}", maxStorageBindings);
+    log::info("GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS: {}", maxComputeStorageBlocks);
+    log::info("GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS: {}", maxVertexStorageBlocks);
+    log::info("GL_MAX_COMBINED_SHADER_STORAGE_BLOCKS: {}", maxCombinedStorageBlocks);
+
+    // The compute shader uses SSBO bindings 0,1,2,4,5,6,7,9,10-15
+    // (14 active blocks). The drawing vertex shader uses bindings 8,9,12-14
+    // (5 active blocks). Binding point 15 means the context needs 16 slots.
+    constexpr GLint requiredStorageBindings = 16;
+    constexpr GLint requiredComputeStorageBlocks = 14;
+    constexpr GLint requiredVertexStorageBlocks = 5;
+    constexpr GLint requiredCombinedStorageBlocks = 14;
+
+    if (maxStorageBindings < requiredStorageBindings ||
+        maxComputeStorageBlocks < requiredComputeStorageBlocks ||
+        maxVertexStorageBlocks < requiredVertexStorageBlocks ||
+        maxCombinedStorageBlocks < requiredCombinedStorageBlocks) {
+        log::error(
+            "Insufficient shader storage limits. Required: bindings >= {}, compute blocks >= {}, "
+            "vertex blocks >= {}, combined blocks >= {}. Available: {}, {}, {}, {}.",
+            requiredStorageBindings,
+            requiredComputeStorageBlocks,
+            requiredVertexStorageBlocks,
+            requiredCombinedStorageBlocks,
+            maxStorageBindings,
+            maxComputeStorageBlocks,
+            maxVertexStorageBlocks,
+            maxCombinedStorageBlocks
+        );
+        return false;
+    }
 
     const char* fontTexture = GameManager::get()->getFontTexture(GameManager::get()->m_loadedFont);
 
@@ -695,7 +734,7 @@ Ref<Renderer> Renderer::create(PlayLayer* layer, CCArray* objects) {
     if (Mod::get()->getSettingValue<bool>("enabled") && !failureNotificationShown) {
 #if defined(__ANDROID__)
         auto notif = Notification::create(
-            "Bismuth needs OpenGL ES 3.1 on Android. Proceeding with Vanilla.",
+            "This Android graphics driver does not meet Bismuth's GLES 3.1 feature or resource requirements. Proceeding with Vanilla.",
             NotificationIcon::Error,
             5.0f
         );
