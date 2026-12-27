@@ -2,6 +2,7 @@
 
 using namespace geode::prelude;
 
+#if defined(_WIN32)
 #define CL_NO_CORE_PROTOTYPES
 #define CL_TARGET_OPENCL_VERSION 310
 #include <CL/cl_icd.h>
@@ -185,3 +186,16 @@ isize getGPUCoreCount() {
 $on_mod(Loaded) {
     getGPUCoreCount();
 }
+#else
+// Android does not expose the Windows WGL/OpenCL interop path used by
+// the desktop build. Allow an explicit user override; otherwise the
+// work-group scheduler uses its conservative fallback.
+isize getGPUCoreCount() {
+    const int setting = Mod::get()->getSettingValue<int>("gpu_core_count");
+    return setting > 0 ? setting : -1;
+}
+
+$on_mod(Loaded) {
+    getGPUCoreCount();
+}
+#endif
