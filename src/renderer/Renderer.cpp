@@ -49,6 +49,14 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
     if (currentRenderer)
         return false;
 
+    const auto* apiVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+    const auto* gpuVendor = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
+    const auto* gpuRenderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+    log::info("Graphics context: API={}, vendor={}, renderer={}",
+        apiVersion ? apiVersion : "unknown",
+        gpuVendor ? gpuVendor : "unknown",
+        gpuRenderer ? gpuRenderer : "unknown");
+
 #if defined(__ANDROID__)
     constexpr u32 requiredGLMajor = 3;
     constexpr u32 requiredGLMinor = 1;
