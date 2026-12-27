@@ -45,7 +45,7 @@ if (WIN32)
     FetchContent_Declare(
         OpenCL-Headers
         GIT_REPOSITORY https://github.com/KhronosGroup/OpenCL-Headers.git
-        GIT_TAG v2026.05.29
+        GIT_TAG 6fe718c31a45fe25151362a72ef041c3a1047cbd
     )
     FetchContent_MakeAvailable(OpenCL-Headers)
 endif()
