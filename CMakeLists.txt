@@ -41,15 +41,24 @@ FetchContent_Declare(
 	GIT_TAG 	0af55ccecd98d4e5a8d1fad7de25ba429d60e863
 )
 FetchContent_Declare(glslang GIT_REPOSITORY https://github.com/KhronosGroup/glslang.git GIT_TAG vulkan-sdk-1.4.335)
-FetchContent_Declare(
-	OpenCL-Headers
-	GIT_REPOSITORY	https://github.com/KhronosGroup/OpenCL-Headers.git
-	GIT_TAG 	    v2026.05.29
-)
+if (WIN32)
+    FetchContent_Declare(
+        OpenCL-Headers
+        GIT_REPOSITORY https://github.com/KhronosGroup/OpenCL-Headers.git
+        GIT_TAG v2026.05.29
+    )
+    FetchContent_MakeAvailable(OpenCL-Headers)
+endif()
 
-FetchContent_MakeAvailable(glm glslang OpenCL-Headers)
+FetchContent_MakeAvailable(glm glslang)
 
-target_link_libraries(${PROJECT_NAME} glm::glm glslang::glslang OpenCL::Headers)
+target_link_libraries(${PROJECT_NAME} PRIVATE glm::glm glslang::glslang)
+if (WIN32)
+    target_link_libraries(${PROJECT_NAME} PRIVATE OpenCL::Headers)
+elseif (ANDROID)
+    # Android uses the active GLES context and EGL proc lookup.
+    target_link_libraries(${PROJECT_NAME} PRIVATE GLESv3 EGL)
+endif()
 target_include_directories(${PROJECT_NAME} PRIVATE src)
 
 # Other Geode stuff
