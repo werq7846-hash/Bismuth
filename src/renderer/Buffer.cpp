@@ -20,8 +20,21 @@ void Buffer::read(void* data, usize size, usize offset) {
     glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &previouslyBoundBuffer);
 
     glBindBuffer(GL_ARRAY_BUFFER, id);
+#if defined(__ANDROID__)
+    // GLES has no glGetBufferSubData; read through a temporary mapped range.
+    void* mapped = glMapBufferRange(
+        GL_ARRAY_BUFFER,
+        static_cast<GLintptr>(offset),
+        static_cast<GLsizeiptr>(size),
+        GL_MAP_READ_BIT
+    );
+    if (mapped) {
+        std::memcpy(data, mapped, size);
+        glUnmapBuffer(GL_ARRAY_BUFFER);
+    }
+#else
     glGetBufferSubData(GL_ARRAY_BUFFER, offset, size, data);
-
+#endif
     glBindBuffer(GL_ARRAY_BUFFER, previouslyBoundBuffer);
 }
 
