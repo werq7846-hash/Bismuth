@@ -3,6 +3,10 @@
 #include <Geode/cocos/platform/CCGL.h>
 
 #if defined(__ANDROID__)
+// Geode's Android CCGL header aliases glUnmapBuffer to the GLES2 OES
+// entry point. Bismuth's GLES 3.1 readback path uses core glMapBufferRange,
+// so use the GLES 3.x core unmap entry point instead.
+#undef glUnmapBuffer
 #include <GLES3/gl31.h>
 #endif
 
