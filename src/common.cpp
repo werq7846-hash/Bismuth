@@ -1,6 +1,7 @@
 #include "common.hpp"
 #include "Geode/cocos/CCDirector.h"
 #include "renderer/Buffer.hpp"
+#include <fstream>
 
 using namespace geode::prelude;
 
