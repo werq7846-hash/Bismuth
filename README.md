@@ -9,6 +9,17 @@ You can try the latest builds from the discord server: https://discord.gg/MDbQt3
 
 <img src="logo.png" alt="Bismuth logo" width="100"/>
 
+## AI-assisted development disclosure
+
+The Android64 porting work in this fork is AI-assisted.
+OpenAI ChatGPT (GPT-6) has been used for repository inspection,
+platform-compatibility analysis, and porting planning.
+Any AI-generated or AI-modified source changes will be reviewed
+before they are treated as accepted project changes.
+
+This disclosure does not change the license terms below and does
+not grant permission to distribute AI-modified binaries.
+
 ## License
 
 Bismuth - Optimization mod for Geometry Dash
