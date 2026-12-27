@@ -12,20 +12,22 @@ Last updated: 2026-12-28
 
 ## Implemented so far
 
-- Added Android64 to the build workflow alongside the Windows regression target.
-- Switched platform-specific GL includes to Geode's generic `CCGL.h`.
-- Split Windows WGL/OpenCL code from the Android EGL/GLES path.
-- Added GLES 3.1 shader version selection, buffer readback, and single-command indirect draw fallback.
-- Added runtime capability checks so the custom renderer declines to initialize when required GLES 3.1 features are absent.
-- Prevented failed renderer instances from clearing an already active renderer.
-- Added explicit standard-library headers for `std::filesystem`, `std::optional`, and resource-file I/O.
-- Skip renderer capability probing entirely when the Bismuth enabled setting is off.
-- Pinned the workflow's direct checkout and Geode build action references.
-- Disabled artifact combining/upload in the workflow. AI-modified binaries must not be distributed under this project's license.
+- Added an Android64 build-validation workflow for the `arm64-v8a` target.
+- Pinned the workflow's `actions/checkout` action to a commit SHA.
+- Pinned Geode CLI v4.0.2 and verify the downloaded Linux archive against its SHA-256 digest before execution.
+- Disabled build artifact publishing; the workflow does not upload `.geode` or `.so` files.
+- Updated the mod manifest to Geode 5.11.2 and Geometry Dash 2.2081.
+- Replaced Windows-specific GL headers with Geode's platform-neutral `CCGL.h`.
+- Split the Windows WGL/OpenCL code from Android's EGL/GLES path.
+- Pinned GLM, glslang, and OpenCL-Headers to immutable source commits in CMake.
+- Added GLES 3.1 shader selection, buffer readback, and a single-command indirect-draw fallback.
+- Added runtime capability checks so the custom renderer declines initialization when required GLES 3.1 features are absent.
+- Kept the renderer registered during initialization because game hooks can query `Renderer::get()` while setup is in progress. Failed initialization is cleaned up by the renderer destructor.
+- Added graphics API, vendor, and renderer diagnostics.
 
 ## Important runtime blocker
 
-Bismuth's custom renderer uses compute shaders, shader-storage buffers, and indirect drawing. The Android implementation currently requires an OpenGL ES 3.1 context.
+Bismuth's custom renderer uses compute shaders and shader-storage buffers. The Android implementation currently requires an OpenGL ES 3.1 context.
 
 The inspected Geometry Dash-oriented Cocos Android source requests an ES 2.0 context in
 `Cocos2dxGLSurfaceView.initView()` by calling
@@ -34,23 +36,26 @@ https://github.com/altalk23/cocos2d-x-gd/blob/main/cocos2dx/platform/android/jav
 
 That source is a public Cocos2d-x-for-Geometry-Dash code reference, not proof of the exact context created by every Geometry Dash 2.2081 build. The actual `GL_VERSION` string must be recorded from the target device.
 
-If the running game context is ES 2.0, the current Android renderer cannot activate. It should fail its capability check and allow the vanilla rendering path to continue. This is not yet a feature-complete Android64 port. To make Bismuth's optimization usable in that environment, a separate GLES 2-compatible rendering backend would be required, or the target game would need to expose a verified GLES 3.1 context.
+If the running game context is ES 2.0, the current Android renderer cannot activate. It should fail its capability check and allow the vanilla rendering path to continue. This is not yet a feature-complete Android64 port. To make Bismuth's optimization usable in that environment, a separate GLES 2-compatible rendering backend would be required, or the target game would need to expose a verified ES 3.1 context.
 
 ## Verification status
 
 - Source changes are committed to `android64-port`.
 - Static source review has been performed.
-- No successful Android64 or Windows build is claimed.
+- The workflow YAML was parsed locally.
+- The CLI archive digest matches the SHA-256 digest published in the Geode CLI release metadata.
+- No successful Android64 build is claimed.
+- The GitHub Actions API currently reports no workflow runs for this branch.
 - No actual Geometry Dash device runtime test is claimed.
-- No GitHub Actions run result is currently available for the branch; the repository API currently returns no runs for `android64-port`.
 - No `.geode` binary is published or uploaded by this workflow.
 
 ## Next validation steps
 
-1. In the repository's Actions tab, enable Actions if needed and manually run `Build Geode Mod` on `android64-port` (the workflow already declares `workflow_dispatch`).
-2. Record `glGetString(GL_VERSION)`, vendor, and renderer from Geometry Dash 2.2081 on the target Android64 device.
-3. Confirm that a failed capability check leaves the vanilla rendering path intact.
-4. Only after context compatibility is demonstrated, continue with in-game rendering validation or implement the GLES 2 fallback backend.
+1. Run the Android64 workflow from GitHub Actions or allow the next branch push to trigger it.
+2. Fix any compiler or linker errors reported by the first Android64 build.
+3. Record `glGetString(GL_VERSION)`, vendor, and renderer from Geometry Dash 2.2081 on the target Android64 device.
+4. Confirm that a failed capability check leaves the vanilla rendering path intact.
+5. Only after context compatibility is demonstrated, continue with in-game rendering validation or implement a GLES 2 fallback backend.
 
 ## License restriction
 
