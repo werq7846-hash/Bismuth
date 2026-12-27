@@ -1,7 +1,7 @@
 #include "Renderer.hpp"
 #include "Geode/cocos/CCDirector.h"
 #include "Geode/cocos/kazmath/include/kazmath/mat4.h"
-#include "Geode/cocos/platform/win32/CCGL.h"
+#include "Geode/cocos/platform/CCGL.h"
 #include "Geode/cocos/robtop/keyboard_dispatcher/CCKeyboardDelegate.h"
 #include "Geode/cocos/sprite_nodes/CCSpriteBatchNode.h"
 #include "GroupManager.hpp"
@@ -50,18 +50,43 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
         return false;
     currentRenderer = this;
     
-    if (!isOpenGLAtLeastVersion(4, 3)) {
+#if defined(__ANDROID__)
+    constexpr u32 requiredGLMajor = 3;
+    constexpr u32 requiredGLMinor = 1;
+    constexpr const char* requiredGLName = "OpenGL ES 3.1";
+#else
+    constexpr u32 requiredGLMajor = 4;
+    constexpr u32 requiredGLMinor = 3;
+    constexpr const char* requiredGLName = "OpenGL 4.3";
+#endif
+
+    if (!isOpenGLAtLeastVersion(requiredGLMajor, requiredGLMinor)) {
         Notification::create(
-            "Your device doesn't support the required OpenGL 4.3\nPlease update your drivers",
+            fmt::format("Bismuth requires {} or newer. Current context: {}",
+                requiredGLName, (const char*)glGetString(GL_VERSION)),
             NotificationIcon::Error,
             5.0f
         )->show();
-        log::error("Device doesn't support OpenGL 4.3. OpenGL Version: {}", (const char*)glGetString(GL_VERSION));
+        log::error("Required graphics API is unavailable. Required: {}, current: {}",
+            requiredGLName, (const char*)glGetString(GL_VERSION));
         return false;
     }
 
     if (!hasLoadedNewerOpenGLFunctions())
         loadNewerOpenGLFunctions();
+
+#if defined(__ANDROID__)
+    // These are core GLES 3.1 functions used by the compute/SSBO renderer.
+    // Multi-draw indirect is optional and has a single-draw fallback.
+    if (!glDispatchCompute || !glGetProgramResourceIndex || !glShaderStorageBlockBinding) {
+        Notification::create(
+            "This GLES driver is missing required compute/SSBO entry points.",
+            NotificationIcon::Error,
+            5.0f
+        )->show();
+        return false;
+    }
+#endif
 
     this->layer = layer;
     
