@@ -36,4 +36,6 @@ jobs:
         with:
           sdk: given
           combine: false
+          ccache-variant: ""
+          use-cpm-cache: false
           target: ${{ matrix.config.target }}
