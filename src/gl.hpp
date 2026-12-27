@@ -1,13 +1,17 @@
 #pragma once
 
+#if defined(__ANDROID__)
+// Include GLES 3.1 declarations before Geode's Android CCGL header defines
+// macros that redirect core VAO and buffer functions to OES entry points.
+#include <GLES3/gl31.h>
+#endif
+
 #include <Geode/cocos/platform/CCGL.h>
 
 #if defined(__ANDROID__)
-// Geode's Android CCGL header aliases glUnmapBuffer to the GLES2 OES
-// entry point. Bismuth's GLES 3.1 readback path uses core glMapBufferRange,
-// so use the GLES 3.x core unmap entry point instead.
+// Keep Geode's VAO compatibility aliases, but use the GLES 3.x core unmap
+// declaration for the Android buffer readback path.
 #undef glUnmapBuffer
-#include <GLES3/gl31.h>
 #endif
 
 /*
