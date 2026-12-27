@@ -20,6 +20,23 @@ before they are treated as accepted project changes.
 This disclosure does not change the license terms below and does
 not grant permission to distribute AI-modified binaries.
 
+## Android64 port status
+
+The Android64 work is experimental and is not yet a verified runtime port.
+The port currently requires an OpenGL ES 3.1 context for its compute-shader
+and shader-storage-buffer renderer. The Geometry Dash-oriented Android
+Cocos source currently available for inspection requests an ES 2.0 context
+with `setEGLContextClientVersion(2)`
+([source](https://github.com/altalk23/cocos2d-x-gd/blob/main/cocos2dx/platform/android/java/src/org/cocos2dx/lib/Cocos2dxGLSurfaceView.java#L76)).
+The exact context exposed by the target Geometry Dash 2.2081 runtime still
+requires on-device verification. If it is ES 2.0, the optimized renderer
+will decline initialization; a GLES 2.0-compatible renderer or a verified
+ES 3.1 context is required for functional Android optimization.
+
+No successful Android build or in-game runtime test is claimed at this stage.
+The CI workflow is configured for build validation only and does not upload
+AI-modified binaries.
+
 ## License
 
 Bismuth - Optimization mod for Geometry Dash
