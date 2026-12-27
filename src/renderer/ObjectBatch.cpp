@@ -287,7 +287,6 @@ void ObjectBatch::draw(const LayerKey& layer) {
         }
     }
 
-    glMemoryBarrier(GL_ALL_BARRIER_BITS);
 }
 
 void ObjectBatch::predraw() {
@@ -316,6 +315,10 @@ void ObjectBatch::predraw() {
     sortedBatch->bindBuffers();
 
     glDispatchCompute(sortedBatch->workGroupCount, 1, 1);
+
+    // Make compute writes visible before the later draw reads indirect
+    // commands and shader-storage buffers.
+    glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);
 
     cullingComputeShaderTimer.stop();
 }
