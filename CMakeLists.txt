@@ -52,12 +52,14 @@ endif()
 
 FetchContent_MakeAvailable(glm glslang)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE glm::glm glslang::glslang)
+# Geode's setup_geode_mod() uses the plain target_link_libraries signature.
+# Keep all link declarations for this target on the same signature.
+target_link_libraries(${PROJECT_NAME} glm::glm glslang::glslang)
 if (WIN32)
-    target_link_libraries(${PROJECT_NAME} PRIVATE OpenCL::Headers)
+    target_link_libraries(${PROJECT_NAME} OpenCL::Headers)
 elseif (ANDROID)
     # Android uses the active GLES context and EGL proc lookup.
-    target_link_libraries(${PROJECT_NAME} PRIVATE GLESv3 EGL)
+    target_link_libraries(${PROJECT_NAME} GLESv3 EGL)
 endif()
 target_include_directories(${PROJECT_NAME} PRIVATE src)
 
