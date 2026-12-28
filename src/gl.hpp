@@ -11,6 +11,7 @@
 #undef glBindVertexArray
 #undef glDeleteVertexArrays
 #undef glGenVertexArrays
+#undef glUnmapBuffer
 #include <GLES3/gl31.h>
 #pragma pop_macro("glBindVertexArray")
 #pragma pop_macro("glDeleteVertexArrays")

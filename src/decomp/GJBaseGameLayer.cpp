@@ -531,7 +531,11 @@ void decomp_GJBaseGameLayer::optimized_preUpdateVisibility(float dt) {
         camPos = -m_objectLayer->getPosition() * (1.f / zoom);
 
         if (m_gameState.m_cameraShakeEnabled) {
+#if defined(GEODE_COMP_GD_VERSION) && GEODE_COMP_GD_VERSION < 22090
+            camPos -= m_gameState.m_unkPoint34;
+#else
             camPos -= m_gameState.m_cameraShakeOffset;
+#endif
         }
     }
 

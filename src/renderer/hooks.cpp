@@ -21,8 +21,13 @@ class $modify(MyPlayLayer, PlayLayer) {
         newPlayLayer = false;
     }
 
+#if defined(GEODE_COMP_GD_VERSION) && GEODE_COMP_GD_VERSION < 22090
+    bool init(GJGameLevel *level, bool useReplay, bool dontCreateObjects) {
+        bool ret = PlayLayer::init(level, useReplay, dontCreateObjects);
+#else
     bool init(GJGameLevel *level, bool dontCreateObjects) {
         bool ret = PlayLayer::init(level, dontCreateObjects);
+#endif
         if (ret) {
             auto view = OverdrawView::create();
             if (view) {
