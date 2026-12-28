@@ -67,11 +67,6 @@ jobs:
       - name: Install Geode SDK 5.11.2
         run: |
           set -euo pipefail
-          export CLI_PROFILE="$GITHUB_WORKSPACE/cli-profile"
-          mkdir -p "$CLI_PROFILE/geode/mods"
-          mkdir -p "$CLI_PROFILE/Contents/geode/mods"
-          geode profile add --name GithubActions "$CLI_PROFILE/GeometryDash.exe" win
-
           geode sdk install "$GITHUB_WORKSPACE/geode-sdk-clone"
           echo "GEODE_SDK=$GITHUB_WORKSPACE/geode-sdk-clone" >> "$GITHUB_ENV"
           export GEODE_SDK="$GITHUB_WORKSPACE/geode-sdk-clone"
@@ -85,13 +80,11 @@ jobs:
       - name: Configure Android64
         run: |
           set -euo pipefail
-          NDK_PATH="/usr/local/lib/android/sdk/ndk/29.0.14206865"
+          NDK_PATH="${ANDROID_NDK_ROOT:?Android NDK path was not exported by preflight}"
           test -f "$NDK_PATH/build/cmake/android.toolchain.cmake"
 
           cmake -B build \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DCMAKE_C_COMPILER=clang \
-            -DCMAKE_CXX_COMPILER=clang++ \
             -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
             -DGEODE_CODEGEN_CMAKE_ARGS="-DCMAKE_C_COMPILER=clang;-DCMAKE_CXX_COMPILER=clang++;-G Ninja" \
             -DCMAKE_TOOLCHAIN_FILE="$NDK_PATH/build/cmake/android.toolchain.cmake" \
@@ -101,6 +94,20 @@ jobs:
             -DGEODE_DONT_INSTALL_MODS=ON \
             -DGEODE_TARGET_PLATFORM=Android64 \
             -G Ninja
+
+          # Verify CMake selected the NDK cross-compilers, not host clang.
+          C_COMPILER="$(sed -n 's/^CMAKE_C_COMPILER:[^=]*=//p' build/CMakeCache.txt | head -n 1)"
+          CXX_COMPILER="$(sed -n 's/^CMAKE_CXX_COMPILER:[^=]*=//p' build/CMakeCache.txt | head -n 1)"
+          NDK_BIN="$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          case "$C_COMPILER" in
+            "$NDK_BIN"/clang*) ;;
+            *) echo "Unexpected Android C compiler: $C_COMPILER"; exit 1 ;;
+          esac
+          case "$CXX_COMPILER" in
+            "$NDK_BIN"/clang++*) ;;
+            *) echo "Unexpected Android C++ compiler: $CXX_COMPILER"; exit 1 ;;
+          esac
+          printf 'Android C compiler: %s\\nAndroid C++ compiler: %s\\n' "$C_COMPILER" "$CXX_COMPILER"
 
       - name: Build Android64
         run: cmake --build build --config RelWithDebInfo --parallel
