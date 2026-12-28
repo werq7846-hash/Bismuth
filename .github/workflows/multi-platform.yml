@@ -67,6 +67,10 @@ jobs:
       - name: Install Geode SDK 5.11.2
         run: |
           set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/ci-profile"
+          geode profile add --name GithubActions "$GITHUB_WORKSPACE/ci-profile/GeometryDash.exe" win
+          geode profile list
+
           geode sdk install "$GITHUB_WORKSPACE/geode-sdk-clone"
           echo "GEODE_SDK=$GITHUB_WORKSPACE/geode-sdk-clone" >> "$GITHUB_ENV"
           export GEODE_SDK="$GITHUB_WORKSPACE/geode-sdk-clone"
