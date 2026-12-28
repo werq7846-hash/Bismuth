@@ -465,33 +465,6 @@ UPtr<Shader> Shader::createCompute(const fs::path& path, std::map<std::string, s
     return ret;
 }
 
-static void bindBufferToShader(u32 program, u32 index, u32 binding, bool ssbo) {
-    if (ssbo)
-        glShaderStorageBlockBinding(program, index, binding);
-    else
-        glUniformBlockBinding(program, index, binding);
-}
-
-u32 Shader::getBufferBinding(const char* name, bool ssbo) {
-    auto it = bufferBindings.find(name);
-    if (it != bufferBindings.end()) {
-        bindBufferToShader(program, it->second.index, it->second.binding, ssbo);
-        return it->second.binding;
-    }
-
-    u32 binding = bufferBindingCounter++;
-
-    u32 index;
-    if (ssbo)
-        index = glGetProgramResourceIndex(program, GL_SHADER_STORAGE_BLOCK, name);
-    else
-        index = glGetUniformBlockIndex(program, name);
-
-    bindBufferToShader(program, index, binding, ssbo);
-    
-    bufferBindings[name] = {binding, index};
-    return binding;
-}
 
 void Shader::setMatrix4(u32 location, const float* data) {
     use();

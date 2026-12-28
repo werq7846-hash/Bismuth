@@ -105,7 +105,7 @@ jobs:
           # The following verbose build is the authoritative compile check.
 
       - name: Build Android64
-        run: cmake --build build --config RelWithDebInfo --parallel --verbose
+        run: cmake --build build --config RelWithDebInfo --parallel --verbose -- -k 0
 
       # Deliberately do not upload .geode or .so files. The upstream license
       # prohibits distributing binaries modified with AI assistance.

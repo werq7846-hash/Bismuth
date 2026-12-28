@@ -3,7 +3,18 @@
 #if defined(__ANDROID__)
 // Include GLES 3.1 declarations before Geode's Android CCGL header defines
 // macros that redirect core VAO and buffer functions to OES entry points.
+// Geode's precompiled header includes CCGL.h first; hide its VAO aliases
+// while the GLES 3.1 declarations are read, then restore them.
+#pragma push_macro("glBindVertexArray")
+#pragma push_macro("glDeleteVertexArrays")
+#pragma push_macro("glGenVertexArrays")
+#undef glBindVertexArray
+#undef glDeleteVertexArrays
+#undef glGenVertexArrays
 #include <GLES3/gl31.h>
+#pragma pop_macro("glBindVertexArray")
+#pragma pop_macro("glDeleteVertexArrays")
+#pragma pop_macro("glGenVertexArrays")
 #endif
 
 #include <Geode/cocos/platform/CCGL.h>
@@ -74,7 +85,6 @@ typedef void (*BismuthPFNGLMULTIDRAWARRAYSINDIRECTPROC)(GLenum mode, const void 
 typedef void (*BismuthPFNGLDISPATCHCOMPUTEPROC)(GLuint num_groups_x, GLuint num_groups_y, GLuint num_groups_z);
 typedef void (*BismuthPFNGLSPECIALIZESHADERPROC)(GLuint shader, const GLchar *pEntryPoint, GLuint numSpecializationConstants, const GLuint *pConstantIndex, const GLuint *pConstantValue);
 typedef GLuint (*BismuthPFNGLGETPROGRAMRESOURCEINDEXPROC)(GLuint program, GLenum programInterface, const GLchar * name);
-typedef void (*BismuthPFNGLSHADERSTORAGEBLOCKBINDINGPROC)(GLuint program, GLuint storageBlockIndex, GLuint storageBlockBinding);
 
 GLAD_API_CALL BismuthPFNGLMULTIDRAWELEMENTSINDIRECTPROC glad_glMultiDrawElementsIndirect;
 #define glMultiDrawElementsIndirect glad_glMultiDrawElementsIndirect
@@ -86,8 +96,6 @@ GLAD_API_CALL BismuthPFNGLSPECIALIZESHADERPROC glad_glSpecializeShader;
 #define glSpecializeShader glad_glSpecializeShader
 GLAD_API_CALL BismuthPFNGLGETPROGRAMRESOURCEINDEXPROC glad_glGetProgramResourceIndex;
 #define glGetProgramResourceIndex glad_glGetProgramResourceIndex
-GLAD_API_CALL BismuthPFNGLSHADERSTORAGEBLOCKBINDINGPROC glad_glShaderStorageBlockBinding;
-#define glShaderStorageBlockBinding glad_glShaderStorageBlockBinding
 
 bool hasLoadedNewerOpenGLFunctions();
 void loadNewerOpenGLFunctions();

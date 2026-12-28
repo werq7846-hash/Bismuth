@@ -7,7 +7,6 @@
 // Only extension entry points below are fetched through eglGetProcAddress.
 #undef glDispatchCompute
 #undef glGetProgramResourceIndex
-#undef glShaderStorageBlockBinding
 #endif
 
 struct CastableFuncPtr {
@@ -47,14 +46,12 @@ void loadNewerOpenGLFunctions() {
     glad_glDispatchCompute = &::glDispatchCompute;
     glad_glSpecializeShader = glGetProcAddress("glSpecializeShader");
     glad_glGetProgramResourceIndex = &::glGetProgramResourceIndex;
-    glad_glShaderStorageBlockBinding = &::glShaderStorageBlockBinding;
 #else
     glMultiDrawElementsIndirect = glGetProcAddress("glMultiDrawElementsIndirect");
     glMultiDrawArraysIndirect = glGetProcAddress("glMultiDrawArraysIndirect");
     glDispatchCompute = glGetProcAddress("glDispatchCompute");
     glSpecializeShader = glGetProcAddress("glSpecializeShader");
     glGetProgramResourceIndex = glGetProcAddress("glGetProgramResourceIndex");
-    glShaderStorageBlockBinding = glGetProcAddress("glShaderStorageBlockBinding");
 #endif
     loaded = true;
 }

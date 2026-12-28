@@ -36,8 +36,6 @@ public:
         return glGetUniformLocation(program, name);
     }
 
-    u32 getBufferBinding(const char* name, bool ssbo);
-
     void setMatrix4(u32 location, const float* data);
     inline void setMatrix4(const char* name, const float* data) {
         setMatrix4(location(name), data);
@@ -88,12 +86,5 @@ public:
     }
 
 private:
-    struct BufferBinding {
-        u32 binding;
-        u32 index;
-    };
-
     u32 program = 0;
-    std::map<std::string, BufferBinding> bufferBindings;
-    u32 bufferBindingCounter = 0;
 };

@@ -86,7 +86,7 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
 #if defined(__ANDROID__)
     // These are core GLES 3.1 functions used by the compute/SSBO renderer.
     // Multi-draw indirect is optional and has a single-draw fallback.
-    if (!glDispatchCompute || !glGetProgramResourceIndex || !glShaderStorageBlockBinding) {
+    if (!glDispatchCompute || !glGetProgramResourceIndex) {
         Notification::create(
             "This GLES driver is missing required compute/SSBO entry points.",
             NotificationIcon::Error,
