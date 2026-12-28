@@ -413,6 +413,7 @@ class $modify(RendererGJBaseGameLayer, GJBaseGameLayer) {
     }
 };
 
+#if !defined(__ANDROID__)
 #include <Geode/modify/CCDisplayLinkDirector.hpp>
 class $modify(RendererCCDisplayLinkDirector, CCDisplayLinkDirector) {
     void mainLoop() {
@@ -425,6 +426,7 @@ class $modify(RendererCCDisplayLinkDirector, CCDisplayLinkDirector) {
         CCDisplayLinkDirector::mainLoop();
     }
 };
+#endif
 
 class OnMenuLoad;
 
@@ -434,15 +436,28 @@ static bool hasAlreadyDoneMenuLoad = false;
 class OnMenuLoad : public CCNode {
 public:
     void showLoadAlerts() {
-        if (!isOpenGLAtLeastVersion(4, 3)) {
-            std::string version = (const char*)glGetString(GL_VERSION);
+#if defined(__ANDROID__)
+        constexpr u32 requiredGLMajor = 3;
+        constexpr u32 requiredGLMinor = 1;
+        constexpr const char* requiredGLName = "OpenGL ES 3.1";
+#else
+        constexpr u32 requiredGLMajor = 4;
+        constexpr u32 requiredGLMinor = 3;
+        constexpr const char* requiredGLName = "OpenGL 4.3";
+#endif
+        if (!isOpenGLAtLeastVersion(requiredGLMajor, requiredGLMinor)) {
+            const auto* rawVersion = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+            std::string version = rawVersion ? rawVersion : "";
             std::transform(version.begin(), version.end(), version.begin(), [](char ch) { return std::tolower(ch); });
 
             if (version.find("reviangle") != std::string::npos) {
                 FLAlertLayer::create(
                     "Bismuth error!",
-                    "You are using ReviANGLE which does not supply the required OpenGL version 4.3\n"
-                    "Disable ReviANGLE and try again.",
+                    fmt::format(
+                        "You are using ReviANGLE which does not supply the required {}\n"
+                        "Disable ReviANGLE and try again.",
+                        requiredGLName
+                    ),
                     "Ok"
                 )->show();
                 return;
@@ -450,13 +465,17 @@ public:
 
             FLAlertLayer::create(
                 "Bismuth error!",
-                "Your GPU does not support the required OpenGL 4.3!\n"
-                "Make sure your GPU drivers are updated.",
+                fmt::format(
+                    "Your GPU does not support the required {}!\n"
+                    "Make sure your GPU drivers are updated.",
+                    requiredGLName
+                ),
                 "Ok"
             )->show();
             return;
         }
 
+#if !defined(__ANDROID__)
         if (getGPUCoreCount() == -1) {
             FLAlertLayer::create(
                 "No core count!",
@@ -466,6 +485,7 @@ public:
                 "Ok"
             )->show();
         }
+#endif
 
         if (isIntelGPU()) {
             FLAlertLayer::create(
