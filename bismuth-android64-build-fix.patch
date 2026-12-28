@@ -1,0 +1,159 @@
+diff --git a/.github/workflows/multi-platform.yml b/.github/workflows/multi-platform.yml
+index b50bebe..8ce4e95 100644
+--- a/.github/workflows/multi-platform.yml
++++ b/.github/workflows/multi-platform.yml
+@@ -105,7 +105,7 @@ jobs:
+           # The following verbose build is the authoritative compile check.
+ 
+       - name: Build Android64
+-        run: cmake --build build --config RelWithDebInfo --parallel --verbose
++        run: cmake --build build --config RelWithDebInfo --parallel --verbose -- -k 0
+ 
+       # Deliberately do not upload .geode or .so files. The upstream license
+       # prohibits distributing binaries modified with AI assistance.
+diff --git a/src/gl.cpp b/src/gl.cpp
+index 6a0340b..554f93a 100644
+--- a/src/gl.cpp
++++ b/src/gl.cpp
+@@ -7,7 +7,6 @@
+ // Only extension entry points below are fetched through eglGetProcAddress.
+ #undef glDispatchCompute
+ #undef glGetProgramResourceIndex
+-#undef glShaderStorageBlockBinding
+ #endif
+ 
+ struct CastableFuncPtr {
+@@ -47,14 +46,12 @@ void loadNewerOpenGLFunctions() {
+     glad_glDispatchCompute = &::glDispatchCompute;
+     glad_glSpecializeShader = glGetProcAddress("glSpecializeShader");
+     glad_glGetProgramResourceIndex = &::glGetProgramResourceIndex;
+-    glad_glShaderStorageBlockBinding = &::glShaderStorageBlockBinding;
+ #else
+     glMultiDrawElementsIndirect = glGetProcAddress("glMultiDrawElementsIndirect");
+     glMultiDrawArraysIndirect = glGetProcAddress("glMultiDrawArraysIndirect");
+     glDispatchCompute = glGetProcAddress("glDispatchCompute");
+     glSpecializeShader = glGetProcAddress("glSpecializeShader");
+     glGetProgramResourceIndex = glGetProcAddress("glGetProgramResourceIndex");
+-    glShaderStorageBlockBinding = glGetProcAddress("glShaderStorageBlockBinding");
+ #endif
+     loaded = true;
+ }
+diff --git a/src/gl.hpp b/src/gl.hpp
+index 1c24ffb..fa0fff5 100644
+--- a/src/gl.hpp
++++ b/src/gl.hpp
+@@ -3,7 +3,18 @@
+ #if defined(__ANDROID__)
+ // Include GLES 3.1 declarations before Geode's Android CCGL header defines
+ // macros that redirect core VAO and buffer functions to OES entry points.
++// Geode's precompiled header includes CCGL.h first; hide its VAO aliases
++// while the GLES 3.1 declarations are read, then restore them.
++#pragma push_macro("glBindVertexArray")
++#pragma push_macro("glDeleteVertexArrays")
++#pragma push_macro("glGenVertexArrays")
++#undef glBindVertexArray
++#undef glDeleteVertexArrays
++#undef glGenVertexArrays
+ #include <GLES3/gl31.h>
++#pragma pop_macro("glBindVertexArray")
++#pragma pop_macro("glDeleteVertexArrays")
++#pragma pop_macro("glGenVertexArrays")
+ #endif
+ 
+ #include <Geode/cocos/platform/CCGL.h>
+@@ -74,7 +85,6 @@ typedef void (*BismuthPFNGLMULTIDRAWARRAYSINDIRECTPROC)(GLenum mode, const void
+ typedef void (*BismuthPFNGLDISPATCHCOMPUTEPROC)(GLuint num_groups_x, GLuint num_groups_y, GLuint num_groups_z);
+ typedef void (*BismuthPFNGLSPECIALIZESHADERPROC)(GLuint shader, const GLchar *pEntryPoint, GLuint numSpecializationConstants, const GLuint *pConstantIndex, const GLuint *pConstantValue);
+ typedef GLuint (*BismuthPFNGLGETPROGRAMRESOURCEINDEXPROC)(GLuint program, GLenum programInterface, const GLchar * name);
+-typedef void (*BismuthPFNGLSHADERSTORAGEBLOCKBINDINGPROC)(GLuint program, GLuint storageBlockIndex, GLuint storageBlockBinding);
+ 
+ GLAD_API_CALL BismuthPFNGLMULTIDRAWELEMENTSINDIRECTPROC glad_glMultiDrawElementsIndirect;
+ #define glMultiDrawElementsIndirect glad_glMultiDrawElementsIndirect
+@@ -86,8 +96,6 @@ GLAD_API_CALL BismuthPFNGLSPECIALIZESHADERPROC glad_glSpecializeShader;
+ #define glSpecializeShader glad_glSpecializeShader
+ GLAD_API_CALL BismuthPFNGLGETPROGRAMRESOURCEINDEXPROC glad_glGetProgramResourceIndex;
+ #define glGetProgramResourceIndex glad_glGetProgramResourceIndex
+-GLAD_API_CALL BismuthPFNGLSHADERSTORAGEBLOCKBINDINGPROC glad_glShaderStorageBlockBinding;
+-#define glShaderStorageBlockBinding glad_glShaderStorageBlockBinding
+ 
+ bool hasLoadedNewerOpenGLFunctions();
+ void loadNewerOpenGLFunctions();
+diff --git a/src/renderer/Renderer.cpp b/src/renderer/Renderer.cpp
+index 958a2bc..74a8e13 100644
+--- a/src/renderer/Renderer.cpp
++++ b/src/renderer/Renderer.cpp
+@@ -86,7 +86,7 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
+ #if defined(__ANDROID__)
+     // These are core GLES 3.1 functions used by the compute/SSBO renderer.
+     // Multi-draw indirect is optional and has a single-draw fallback.
+-    if (!glDispatchCompute || !glGetProgramResourceIndex || !glShaderStorageBlockBinding) {
++    if (!glDispatchCompute || !glGetProgramResourceIndex) {
+         Notification::create(
+             "This GLES driver is missing required compute/SSBO entry points.",
+             NotificationIcon::Error,
+diff --git a/src/renderer/Shader.cpp b/src/renderer/Shader.cpp
+index a1b57b2..bd9f5c8 100644
+--- a/src/renderer/Shader.cpp
++++ b/src/renderer/Shader.cpp
+@@ -465,34 +465,6 @@ UPtr<Shader> Shader::createCompute(const fs::path& path, std::map<std::string, s
+     return ret;
+ }
+ 
+-static void bindBufferToShader(u32 program, u32 index, u32 binding, bool ssbo) {
+-    if (ssbo)
+-        glShaderStorageBlockBinding(program, index, binding);
+-    else
+-        glUniformBlockBinding(program, index, binding);
+-}
+-
+-u32 Shader::getBufferBinding(const char* name, bool ssbo) {
+-    auto it = bufferBindings.find(name);
+-    if (it != bufferBindings.end()) {
+-        bindBufferToShader(program, it->second.index, it->second.binding, ssbo);
+-        return it->second.binding;
+-    }
+-
+-    u32 binding = bufferBindingCounter++;
+-
+-    u32 index;
+-    if (ssbo)
+-        index = glGetProgramResourceIndex(program, GL_SHADER_STORAGE_BLOCK, name);
+-    else
+-        index = glGetUniformBlockIndex(program, name);
+-
+-    bindBufferToShader(program, index, binding, ssbo);
+-    
+-    bufferBindings[name] = {binding, index};
+-    return binding;
+-}
+-
+ void Shader::setMatrix4(u32 location, const float* data) {
+     use();
+     glUniformMatrix4fv(location, 1, GL_FALSE, data);
+diff --git a/src/renderer/Shader.hpp b/src/renderer/Shader.hpp
+index 038ac89..3ac6c84 100644
+--- a/src/renderer/Shader.hpp
++++ b/src/renderer/Shader.hpp
+@@ -36,8 +36,6 @@ public:
+         return glGetUniformLocation(program, name);
+     }
+ 
+-    u32 getBufferBinding(const char* name, bool ssbo);
+-
+     void setMatrix4(u32 location, const float* data);
+     inline void setMatrix4(const char* name, const float* data) {
+         setMatrix4(location(name), data);
+@@ -88,12 +86,5 @@ public:
+     }
+ 
+ private:
+-    struct BufferBinding {
+-        u32 binding;
+-        u32 index;
+-    };
+-
+     u32 program = 0;
+-    std::map<std::string, BufferBinding> bufferBindings;
+-    u32 bufferBindingCounter = 0;
+ };
+\ No newline at end of file
