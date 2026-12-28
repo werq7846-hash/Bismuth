@@ -29,6 +29,27 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes cmake ninja-build unzip
 
+      - name: Verify Android NDK and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          NDK_PATH="$ANDROID_SDK_ROOT/ndk/29.0.14206865"
+          CLANG="$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+
+          test -f "$NDK_PATH/build/cmake/android.toolchain.cmake"
+          test -x "$CLANG"
+          cmake --version
+          ninja --version
+          "$CLANG" --version
+
+          {
+            echo "ANDROID_HOME=$ANDROID_SDK_ROOT"
+            echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+            echo "ANDROID_NDK_HOME=$NDK_PATH"
+            echo "ANDROID_NDK_ROOT=$NDK_PATH"
+          } >> "$GITHUB_ENV"
+
       - name: Download and verify pinned Geode CLI
         env:
           GEODE_CLI_URL: https://github.com/geode-sdk/cli/releases/download/v4.0.2/geode-cli-v4.0.2-linux.zip
@@ -41,6 +62,7 @@ jobs:
           unzip -q geode-cli.zip -d "$GITHUB_WORKSPACE/geode-cli"
           test -x "$GITHUB_WORKSPACE/geode-cli/geode"
           echo "$GITHUB_WORKSPACE/geode-cli" >> "$GITHUB_PATH"
+          "$GITHUB_WORKSPACE/geode-cli/geode" --version
 
       - name: Install Geode SDK 5.11.2
         run: |
@@ -56,6 +78,9 @@ jobs:
 
           geode sdk update 5.11.2
           geode sdk install-binaries --platform android64 --version 5.11.2
+          test -f "$GEODE_SDK/VERSION"
+          test "$(tr -d '\r\n' < "$GEODE_SDK/VERSION")" = "5.11.2"
+          geode sdk version
 
       - name: Configure Android64
         run: |
