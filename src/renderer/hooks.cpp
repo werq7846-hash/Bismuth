@@ -23,7 +23,9 @@ class $modify(MyPlayLayer, PlayLayer) {
 
 #if defined(GEODE_COMP_GD_VERSION) && GEODE_COMP_GD_VERSION < 22090
     bool init(GJGameLevel *level, bool useReplay, bool dontCreateObjects) {
+        log::debug("[Bismuth] PlayLayer::init enter (useReplay={}, dontCreateObjects={})", useReplay, dontCreateObjects);
         bool ret = PlayLayer::init(level, useReplay, dontCreateObjects);
+        log::debug("[Bismuth] PlayLayer::init return ({})", ret);
 #else
     bool init(GJGameLevel *level, bool dontCreateObjects) {
         bool ret = PlayLayer::init(level, dontCreateObjects);
@@ -357,15 +359,17 @@ class $modify(RendererGJBaseGameLayer, GJBaseGameLayer) {
     }
 
     bool init() {
+        log::debug("[Bismuth] GJBaseGameLayer::init enter");
         if (!GJBaseGameLayer::init())
             return false;
 
-        m_areaTransformNode->setID("area-transform-node");
-        m_areaSkewNode->setID("area-skew-node");
-        m_areaScaleNode->setID("area-scale-node");
-        m_areaRotateNode->setID("area-rotate-node");
-        m_areaTransformNode2->setID("area-transform-node2");
+        if (m_areaTransformNode)  m_areaTransformNode->setID("area-transform-node");
+        if (m_areaSkewNode)       m_areaSkewNode->setID("area-skew-node");
+        if (m_areaScaleNode)      m_areaScaleNode->setID("area-scale-node");
+        if (m_areaRotateNode)     m_areaRotateNode->setID("area-rotate-node");
+        if (m_areaTransformNode2) m_areaTransformNode2->setID("area-transform-node2");
 
+        log::debug("[Bismuth] GJBaseGameLayer::init return (true)");
         return true;
     }
 

@@ -9,28 +9,37 @@
 
 using namespace geode::prelude;
 
-static std::unordered_map<CCSprite*, CCSpriteFrame*> spriteFramesOfSprites;
+static std::unordered_map<CCSprite*, CCSpriteFrame*>& getSpriteFramesOfSprites() {
+    static auto* map = new std::unordered_map<CCSprite*, CCSpriteFrame*>();
+    return *map;
+}
 
 #include <Geode/modify/CCSprite.hpp>
 class $modify(SpriteMeshDictionaryCCSprite, CCSprite) {
+    struct Fields {
+        CCSprite* sprite = nullptr;
+        ~Fields() {
+            if (sprite)
+                getSpriteFramesOfSprites().erase(sprite);
+        }
+    };
+
     bool initWithSpriteFrame(CCSpriteFrame* frame) {
         if (CCSprite::initWithSpriteFrame(frame)) {
-            spriteFramesOfSprites[this] = frame;
+            getSpriteFramesOfSprites()[this] = frame;
+            m_fields.self()->sprite = this;
             return true;
         }
         return false;
-    }
-
-    ~SpriteMeshDictionaryCCSprite() {
-        spriteFramesOfSprites.erase(this);
     }
 };
 
 static std::unordered_map<CCSpriteFrame*, ConvexList> spriteMeshesPerFrame;
 
 ConvexList* SpriteMeshDictionary::getSpriteMeshForSprite(cocos2d::CCSprite* sprite) {
-    auto frameIt = spriteFramesOfSprites.find(sprite);
-    if (frameIt == spriteFramesOfSprites.end())
+    auto& map = getSpriteFramesOfSprites();
+    auto frameIt = map.find(sprite);
+    if (frameIt == map.end())
         return nullptr;
 
     auto meshIt = spriteMeshesPerFrame.find(frameIt->second);

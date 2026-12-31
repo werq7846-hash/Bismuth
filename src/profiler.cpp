@@ -35,6 +35,7 @@ DECLARE_HOTKEY(KEY_P, {
     takeSnapshotNextFrame = true;
 });
 
+#if !defined(__ANDROID__)
 class $modify(MyCCDisplayLinkDirector, cocos2d::CCDisplayLinkDirector) {
     void mainLoop() {
         u64 processTime = 0;
@@ -96,6 +97,7 @@ class $modify(MyCCDisplayLinkDirector, cocos2d::CCDisplayLinkDirector) {
         }
     }
 };
+#endif
 
 static void addToFunctionTime(void* name, u64 time) {
     if (timeSpentInFunction.find(name) == timeSpentInFunction.end())
